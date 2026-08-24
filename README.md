@@ -1,0 +1,59 @@
+# Chinese Metaphysics BaziZiwei Skill
+
+中国传统命理分析与人生策略顾问 Skill(八字 + 紫微斗数)。遵循 SKILL.md 开放标准,可装入 Hermes / Claude Code / Claude Desktop / Codex / Cursor / OpenClaw 等支持该标准的 AI Agent。
+
+本 Skill 解决"大模型单独做不好的事":**让 LLM 排盘(常算错日柱、格局、宫位)变成由本地算法排盘,LLM 只做解读**。
+
+## 特性
+
+- **本地排盘,不靠 LLM 猜**:
+  - 八字四柱/十神/长生/纳音/藏干/大运 —— `scripts/bazi-chart.js`(Yiqi core 内核)
+  - 紫微十二宫/主辅星/亮度/四化/大限 —— `scripts/ziwei-chart.js`(iztro 内核)与 `bazi-chart.js` 内置紫微部分(两套独立引擎,可交叉印证)
+- **八字补层**:格局 / 旺衰评分 / 调候用神 / 五行统计 / 天干地支关系(合冲刑害)/ 整柱盖头截脚,由算法计算而非模型记忆推断
+- **紫微知识库**:41 个格局(必须/加分/破格三层结构 + 古籍出处)、十天干四化表、古籍原文精选(骨髓赋/紫微斗数全集/全书,Public Domain)、倪海夏天纪/人纪/地纪体系知识、合盘方法论
+- **计算真实性门槛**:`user-provided` / `tool-verified` / `unverified` 三态,排盘后要求与独立工具(问真/元亨利贞/文墨天机)交叉核验,禁止凭空伪造命盘
+- **完整报告输出**:Markdown + 自包含 HTML(含周报可视化规范、三条现实路线建议、大白话总结)
+
+## 安装
+
+```bash
+# 1. 将本仓库放入你的 Agent skill 目录(如 ~/.hermes/skills/ 或 Claude 的 skills/)
+git clone https://github.com/HDylanYueH/chinese-metaphysics-baguaziwei.git
+
+# 2. 安装排盘依赖(两个脚本各需一个依赖包)
+cd scripts && npm install        # iztro(紫微排盘)
+cd bazi-calculator && npm install # lunar-typescript(八字历法)
+```
+
+## 用法
+
+```bash
+# 八字 + 紫微(含格局/旺衰/调候补层)
+node scripts/bazi-chart.js "1990-1-1" 16 36 男
+node scripts/bazi-chart.js "1990-1-1" 16 36 女 --lunar --json
+
+# 紫微(iztro 引擎)
+node scripts/ziwei-chart.js "1990-1-1" 16 0 男 "北京"
+```
+
+Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键词),Skill 会调用本地脚本排盘,交叉核验后输出结构化分析报告。
+
+## 数据与算法来源
+
+| 组件 | 来源 | 许可 |
+|---|---|---|
+| 紫微排盘内核 | [iztro](https://github.com/SylarLong/iztro) | MIT |
+| 八字排盘内核 + 补层 | [bazi-ziwei-skill](https://github.com/dzcmemory-web/bazi-ziwei-skill)(内嵌 Yiqi core) | MIT(见 `scripts/bazi-calculator/NOTICE`) |
+| 紫微格局库/四化/倪海夏知识/合盘 | [ziwei-doushu](https://github.com/Renhuai123/ziwei-doushu) | 代码 MIT;数据要求 attribution |
+| 历法(农历/节气) | [lunar-typescript](https://github.com/6tail/lunar-typescript) | MIT |
+| 古籍原文(骨髓赋/全集/全书) | 明代刊本公版古籍 | Public Domain |
+
+本仓库的封装脚本(SKILL.md、ziwei-chart.js、bazi-chart.js、references 转换产物)为原创,按 MIT 协议授权。
+
+## 免责声明
+
+命理分析为传统文化与自我反思工具,不替代医疗、法律、投资等专业建议。所有结论仅表达倾向与主题,不构成任何事件的必然预测。
+
+## 许可
+
+MIT License(见 [LICENSE](./LICENSE))。第三方组件许可见各来源与 `scripts/bazi-calculator/NOTICE`。

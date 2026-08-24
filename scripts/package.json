@@ -1,0 +1,9 @@
+{
+  "name": "ziwei-chart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "紫微斗数排盘脚本依赖(iztro 内核)。首次使用:cd scripts && npm install",
+  "dependencies": {
+    "iztro": "^2.6.0"
+  }
+}
