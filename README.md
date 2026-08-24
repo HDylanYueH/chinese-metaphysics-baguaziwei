@@ -1,59 +1,66 @@
 # Chinese Metaphysics BaziZiwei Skill
 
-中国传统命理分析与人生策略顾问 Skill(八字 + 紫微斗数)。遵循 SKILL.md 开放标准,可装入 Hermes / Claude Code / Claude Desktop / Codex / Cursor / OpenClaw 等支持该标准的 AI Agent。
+> **🌐 Language:** English | [中文版 (README.zh-CN.md)](README.zh-CN.md)
 
-本 Skill 解决"大模型单独做不好的事":**让 LLM 排盘(常算错日柱、格局、宫位)变成由本地算法排盘,LLM 只做解读**。
+Traditional Chinese metaphysics analysis & life strategy consultant Skill (BaZi + Zi Wei Dou Shu). Follows the open [SKILL.md standard](https://code.claude.com/docs/en/skills), compatible with Hermes / Claude Code / Claude Desktop / Codex / Cursor / OpenClaw and other SKILL.md-capable AI agents.
 
-## 特性
+This Skill solves what LLMs do poorly on their own: **chart calculation is done by local algorithms (never guessed by the LLM), and the LLM only interprets**.
 
-- **本地排盘,不靠 LLM 猜**:
-  - 八字四柱/十神/长生/纳音/藏干/大运 —— `scripts/bazi-chart.js`(Yiqi core 内核)
-  - 紫微十二宫/主辅星/亮度/四化/大限 —— `scripts/ziwei-chart.js`(iztro 内核)与 `bazi-chart.js` 内置紫微部分(两套独立引擎,可交叉印证)
-- **八字补层**:格局 / 旺衰评分 / 调候用神 / 五行统计 / 天干地支关系(合冲刑害)/ 整柱盖头截脚,由算法计算而非模型记忆推断
-- **紫微知识库**:41 个格局(必须/加分/破格三层结构 + 古籍出处)、十天干四化表、古籍原文精选(骨髓赋/紫微斗数全集/全书,Public Domain)、倪海夏天纪/人纪/地纪体系知识、合盘方法论
-- **计算真实性门槛**:`user-provided` / `tool-verified` / `unverified` 三态,排盘后要求与独立工具(问真/元亨利贞/文墨天机)交叉核验,禁止凭空伪造命盘
-- **完整报告输出**:Markdown + 自包含 HTML(含周报可视化规范、三条现实路线建议、大白话总结)
+## Features
 
-## 安装
+- **Local chart calculation, no LLM guessing**:
+  - BaZi (Four Pillars) / Shi Shen / Chang Sheng / Na Yin / hidden stems / Da Yun — `scripts/bazi-chart.js` (Yiqi core)
+  - Zi Wei Dou Shu 12 palaces / main & minor stars / brightness / Si Hua / Da Xian — `scripts/ziwei-chart.js` (iztro) plus the built-in Zi Wei module of `bazi-chart.js` (two independent engines, cross-verifiable)
+- **BaZi enrichment layer**: Ge Ju (pattern) / strength scoring / Tiao Hou (seasonal adjuster) / five-element stats / heavenly-stem & earthly-branch relations / pillar covers — computed by algorithm, not memory
+- **Zi Wei knowledge base**: 41 patterns (required/bonus/breaking conditions + classical sources), 10-stem Si Hua table, classical text excerpts (Gu Sui Fu / Zi Wei Dou Shu Quan Ji / Quan Shu, Public Domain), Ni Hai Xia Tian Ji / Ren Ji / Di Ji system knowledge, synastry methodology
+- **Calculation authenticity gate**: `user-provided` / `tool-verified` / `unverified` three states; cross-verification with independent tools (Wen Zhen / Yuan Heng Li Zhen / Wen Mo Tian Ji) required before interpretation; fabrication of charts is forbidden
+- **Full report output**: Markdown + self-contained HTML (weekly report visualization spec, 3-path recommendations, plain-language summary)
+
+## Installation
 
 ```bash
-# 1. 将本仓库放入你的 Agent skill 目录(如 ~/.hermes/skills/ 或 Claude 的 skills/)
+# 1. Put this repo into your agent's skill directory (e.g. ~/.hermes/skills/ or Claude skills/)
 git clone https://github.com/HDylanYueH/chinese-metaphysics-baguaziwei.git
 
-# 2. 安装排盘依赖(两个脚本各需一个依赖包)
-cd scripts && npm install        # iztro(紫微排盘)
-cd bazi-calculator && npm install # lunar-typescript(八字历法)
+# 2. Install chart-calculation dependencies (one package per script)
+cd scripts && npm install          # iztro (Zi Wei)
+cd bazi-calculator && npm install  # lunar-typescript (lunar calendar)
 ```
 
-## 用法
+## Usage
 
 ```bash
-# 八字 + 紫微(含格局/旺衰/调候补层)
+# BaZi + Zi Wei (with pattern/strength/seasonal enrichment)
 node scripts/bazi-chart.js "1990-1-1" 16 36 男
 node scripts/bazi-chart.js "1990-1-1" 16 36 女 --lunar --json
 
-# 紫微(iztro 引擎)
-node scripts/ziwei-chart.js "1990-1-1" 16 0 男 "北京"
+# Zi Wei only (iztro engine)
+node scripts/ziwei-chart.js "1990-1-1" 16 0 男 "Beijing"
 ```
 
-Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键词),Skill 会调用本地脚本排盘,交叉核验后输出结构化分析报告。
+Agent usage: trigger the Skill in conversation (mention 八字/紫微/命理/排盘 etc.); the Skill runs the local scripts, cross-verifies the chart, then outputs a structured analysis report.
 
-## 数据与算法来源
+## 🙏 Acknowledgements
 
-| 组件 | 来源 | 许可 |
-|---|---|---|
-| 紫微排盘内核 | [iztro](https://github.com/SylarLong/iztro) | MIT |
-| 八字排盘内核 + 补层 | [bazi-ziwei-skill](https://github.com/dzcmemory-web/bazi-ziwei-skill)(内嵌 Yiqi core) | MIT(见 `scripts/bazi-calculator/NOTICE`) |
-| 紫微格局库/四化/倪海夏知识/合盘 | [ziwei-doushu](https://github.com/Renhuai123/ziwei-doushu) | 代码 MIT;数据要求 attribution |
-| 历法(农历/节气) | [lunar-typescript](https://github.com/6tail/lunar-typescript) | MIT |
-| 古籍原文(骨髓赋/全集/全书) | 明代刊本公版古籍 | Public Domain |
+This project stands on the following open-source works:
 
-本仓库的封装脚本(SKILL.md、ziwei-chart.js、bazi-chart.js、references 转换产物)为原创,按 MIT 协议授权。
+**Chart engines**
 
-## 免责声明
+- Chart core algorithms from [Yiqi BaZi & Zi Wei chart system](https://github.com/dzcmemory-web/bazi-ziwei-skill) (MIT), see `scripts/bazi-calculator/NOTICE`
+- Zi Wei engine based on [iztro](https://github.com/SylarLong/iztro) (MIT)
+- Lunar calendar conversion via [lunar-typescript](https://github.com/6tail/lunar-typescript) (MIT)
 
-命理分析为传统文化与自我反思工具,不替代医疗、法律、投资等专业建议。所有结论仅表达倾向与主题,不构成任何事件的必然预测。
+**Data & knowledge base (attribution)**
 
-## 许可
+- Zi Wei pattern library, Si Hua rules, classical texts and Ni Hai Xia system knowledge from [ziwei-doushu](https://github.com/Renhuai123/ziwei-doushu) — Zi Wei Dou Shu open-source chart engine, author: 王多鱼AI. Data is free to use with attribution to the source.
+- Classical texts (Gu Sui Fu / Zi Wei Dou Shu Quan Ji / Quan Shu) are Ming-dynasty public-domain works (Public Domain).
 
-MIT License(见 [LICENSE](./LICENSE))。第三方组件许可见各来源与 `scripts/bazi-calculator/NOTICE`。
+The wrapper scripts in this repo (SKILL.md, ziwei-chart.js, bazi-chart.js, converted references) are original work, licensed under MIT.
+
+## Disclaimer
+
+Fortune-telling analysis is a cultural and self-reflection tool, not a substitute for professional medical, legal, or investment advice. All conclusions express tendencies and themes only, and do not constitute predictions of any event.
+
+## License
+
+MIT License (see [LICENSE](./LICENSE)). Third-party component licenses are documented in their sources and `scripts/bazi-calculator/NOTICE`.
