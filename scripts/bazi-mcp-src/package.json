@@ -1,0 +1,17 @@
+{
+  "name": "bazi-mcp-src",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cantian-tymext": "^0.0.21",
+    "date-fns": "^3.6.0",
+    "date-fns-tz": "^3.2.0",
+    "tyme4ts": "^1.3.4"
+  },
+  "devDependencies": {
+    "@tsconfig/node22": "^22.0.1",
+    "@types/node": "^22.14.1",
+    "typescript": "^5.8.3"
+  }
+}

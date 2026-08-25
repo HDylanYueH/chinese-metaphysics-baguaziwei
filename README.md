@@ -49,6 +49,7 @@ This project stands on the following open-source works:
 - Chart core algorithms from [Yiqi BaZi & Zi Wei chart system](https://github.com/dzcmemory-web/bazi-ziwei-skill) (MIT), see `scripts/bazi-calculator/NOTICE`
 - Zi Wei engine based on [iztro](https://github.com/SylarLong/iztro) (MIT)
 - Lunar calendar conversion via [lunar-typescript](https://github.com/6tail/lunar-typescript) (MIT)
+- Second BaZi engine based on [bazi-mcp](https://github.com/cantian-ai/bazi-mcp) (Cantian AI, ISC, tyme4ts core; adds almanac and BaZi reverse-lookup)
 
 **Data & knowledge base (attribution)**
 

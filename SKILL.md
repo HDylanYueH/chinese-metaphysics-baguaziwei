@@ -110,7 +110,7 @@ input_schema:
 
 ### 计算真实性门槛
 
-本 skill 内置两套本地排盘引擎:**八字**(`scripts/bazi-chart.js`,Yiqi core 内核,lunar-typescript)与**紫微**(`scripts/ziwei-chart.js`,iztro 内核),可本地自排。不得仅凭语言模型记忆伪造四柱、起运岁数、宫位或星曜。
+本 skill 内置三套本地排盘引擎:**八字引擎 A**(`scripts/bazi-chart.js`,Yiqi core 内核,lunar-typescript)、**八字引擎 B**(`scripts/bazi-mcp-chart.mjs`,参天 bazi-mcp 内核,tyme4ts)、**紫微**(`scripts/ziwei-chart.js`,iztro 内核),可本地自排。不得仅凭语言模型记忆伪造四柱、起运岁数、宫位或星曜。
 
 执行前必须选择并记录一种状态：
 
@@ -122,8 +122,12 @@ input_schema:
 
 **排盘方式**：
 
-- 八字：`node scripts/bazi-chart.js "<公历 YYYY-M-D>" <时> [分] [男|女] [--lunar] [--tz=8]`。输出四柱/十神/长生/纳音/藏干/大运 + **补层**(格局、旺衰评分、调候用神、五行统计、天干地支关系、整柱盖头截脚)+ 紫微十二宫。补层由算法计算，供分析引用，但仍需人工复核合理性。
+- 八字(引擎 A)：`node scripts/bazi-chart.js "<公历 YYYY-M-D>" <时> [分] [男|女] [--lunar] [--tz=8]`。输出四柱/十神/长生/纳音/藏干/大运 + **补层**(格局、旺衰评分、调候用神、五行统计、天干地支关系、整柱盖头截脚)+ 紫微十二宫。补层由算法计算，供分析引用，但仍需人工复核合理性。
+- 八字(引擎 B)：`node scripts/bazi-mcp-chart.mjs "<公历 YYYY-MM-DD>" <时> [分] [男|女] [--compact]`，或 `--lunar "<农历 Y-M-D>" <时> [分]`。输出四柱十神/藏干/命宫身宫(八字法)/胎元胎息/大运/神煞/刑冲合会。附加能力：
+  - `--calendar [YYYY-MM-DD]`：黄历(宜忌/冲煞/彭祖百忌/二十八宿/节气)
+  - `--reverse "<年柱 月柱 日柱 时柱>"`：八字反推公历时间列表(排盘逆向校验)
 - 紫微：`node scripts/ziwei-chart.js "<公历生日>" <时辰/小时> [分钟] [男|女] [出生地]`(首次需 `cd scripts && npm install`)，输出十二宫/主辅星/亮度/四化/大限。
+- 三引擎互证：八字两引擎(A: Yiqi core / B: bazi-mcp)与紫微引擎输出关键字段(四柱、大运起运、农历日)逐项一致时，记 `tool-verified`，可信度最高。
 - 用户提供排盘成品时按 `user-provided` 处理；本地排盘后必须与独立工具交叉核验关键字段，一致才可解读。
 - 推荐免费工具：问真八字（网页/小程序）、元亨利贞网在线排盘（八字）、文墨天机（紫微斗数）
 - 仅提供出生日期时间地点而没有可靠命盘时：进入 `unverified`，只能给体系框架、信息收集指引和现实决策问题，不得输出具体四柱/宫位结论

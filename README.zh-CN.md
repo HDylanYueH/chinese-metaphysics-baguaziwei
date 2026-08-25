@@ -49,6 +49,7 @@ Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键
 - 排盘核心算法源自 [Yiqi 八字紫微排盘系统](https://github.com/dzcmemory-web/bazi-ziwei-skill)(MIT 协议),详见 `scripts/bazi-calculator/NOTICE`
 - 紫微排盘内核基于 [iztro](https://github.com/SylarLong/iztro)(MIT)
 - 农历换算依赖 [lunar-typescript](https://github.com/6tail/lunar-typescript)(MIT)
+- 八字第二引擎基于 [bazi-mcp](https://github.com/cantian-ai/bazi-mcp)(参天 AI,ISC 协议,tyme4ts 内核,含黄历/八字反推能力)
 
 **数据与知识库(attribution)**
 
