@@ -11,6 +11,7 @@ This Skill solves what LLMs do poorly on their own: **chart calculation is done 
 - **Local chart calculation, no LLM guessing**:
   - BaZi (Four Pillars) / Shi Shen / Chang Sheng / Na Yin / hidden stems / Da Yun — `scripts/bazi-chart.js` (Yiqi core)
   - Zi Wei Dou Shu 12 palaces / main & minor stars / brightness / Si Hua / Da Xian — `scripts/ziwei-chart.js` (iztro) plus the built-in Zi Wei module of `bazi-chart.js` (two independent engines, cross-verifiable)
+- **Calculation audit sheet** (`scripts/chart-audit.py`): exhaustive stem/branch relations, ten-god strength checks (officer/rob-wealth/output balance), Si Hua placement by palace, pattern-condition verdicts, per-year opportunity/risk dual-column signals; ships with a built-in `--selftest` for its reference tables
 - **BaZi enrichment layer**: Ge Ju (pattern) / strength scoring / Tiao Hou (seasonal adjuster) / five-element stats / heavenly-stem & earthly-branch relations / pillar covers — computed by algorithm, not memory
 - **Zi Wei knowledge base**: 41 patterns (required/bonus/breaking conditions + classical sources), 10-stem Si Hua table, classical text excerpts (Gu Sui Fu / Zi Wei Dou Shu Quan Ji / Quan Shu, Public Domain), Ni Hai Xia Tian Ji / Ren Ji / Di Ji system knowledge, synastry methodology
 - **Calculation authenticity gate**: `user-provided` / `tool-verified` / `unverified` three states; cross-verification with independent tools (Wen Zhen / Yuan Heng Li Zhen / Wen Mo Tian Ji) required before interpretation; fabrication of charts is forbidden
@@ -25,6 +26,7 @@ git clone https://github.com/HDylanYueH/chinese-metaphysics-baguaziwei.git
 # 2. Install chart-calculation dependencies (one package per script)
 cd scripts && npm install          # iztro (Zi Wei)
 cd bazi-calculator && npm install  # lunar-typescript (lunar calendar)
+cd ../bazi-mcp-src && npm install   # tyme4ts / date-fns-tz / cantian-tymext (2nd BaZi engine + almanac)
 ```
 
 ## Usage
@@ -36,6 +38,12 @@ node scripts/bazi-chart.js "1990-1-1" 16 36 女 --lunar --json
 
 # Zi Wei only (iztro engine)
 node scripts/ziwei-chart.js "1990-1-1" 16 0 男 "Beijing"
+
+# Full calculation audit sheet (Markdown; add --json-out <path> for JSON)
+python3 scripts/chart-audit.py --solar "1990-1-1" --time 14:30 --gender 男 --from 2026 --to 2036
+
+# Reference-table self-test
+python3 scripts/chart-audit.py --selftest
 ```
 
 Agent usage: trigger the Skill in conversation (mention 八字/紫微/命理/排盘 etc.); the Skill runs the local scripts, cross-verifies the chart, then outputs a structured analysis report.

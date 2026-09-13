@@ -11,6 +11,7 @@
 - **本地排盘,不靠 LLM 猜**:
   - 八字四柱/十神/长生/纳音/藏干/大运 —— `scripts/bazi-chart.js`(Yiqi core 内核)
   - 紫微十二宫/主辅星/亮度/四化/大限 —— `scripts/ziwei-chart.js`(iztro 内核)与 `bazi-chart.js` 内置紫微部分(两套独立引擎,可交叉印证)
+- **计算底稿(`scripts/chart-audit.py`,客观计算层)**:地支关系全表、十神力量核对(官杀制化/比劫与财/印与食伤)、四化落宫、格局条件判定、逐年「机遇/阻力」双栏信号;内置 `--selftest` 校验基准表
 - **八字补层**:格局 / 旺衰评分 / 调候用神 / 五行统计 / 天干地支关系(合冲刑害)/ 整柱盖头截脚,由算法计算而非模型记忆推断
 - **紫微知识库**:41 个格局(必须/加分/破格三层结构 + 古籍出处)、十天干四化表、古籍原文精选(骨髓赋/紫微斗数全集/全书,Public Domain)、倪海夏天纪/人纪/地纪体系知识、合盘方法论
 - **计算真实性门槛**:`user-provided` / `tool-verified` / `unverified` 三态,排盘后要求与独立工具(问真/元亨利贞/文墨天机)交叉核验,禁止凭空伪造命盘
@@ -24,7 +25,8 @@ git clone https://github.com/HDylanYueH/chinese-metaphysics-baguaziwei.git
 
 # 2. 安装排盘依赖(两个脚本各需一个依赖包)
 cd scripts && npm install        # iztro(紫微排盘)
-cd bazi-calculator && npm install # lunar-typescript(八字历法)
+cd bazi-calculator && npm install
+cd ../bazi-mcp-src && npm install   # tyme4ts / date-fns-tz / cantian-tymext(第二八字引擎 + 黄历) # lunar-typescript(八字历法)
 ```
 
 ## 用法
@@ -36,6 +38,12 @@ node scripts/bazi-chart.js "1990-1-1" 16 36 女 --lunar --json
 
 # 紫微(iztro 引擎)
 node scripts/ziwei-chart.js "1990-1-1" 16 0 男 "北京"
+
+# 计算底稿(客观计算层;加 --json-out <路径> 输出 JSON)
+python3 scripts/chart-audit.py --solar "1990-1-1" --time 14:30 --gender 男 --from 2026 --to 2036
+
+# 基准表自检
+python3 scripts/chart-audit.py --selftest
 ```
 
 Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键词),Skill 会调用本地脚本排盘,交叉核验后输出结构化分析报告。

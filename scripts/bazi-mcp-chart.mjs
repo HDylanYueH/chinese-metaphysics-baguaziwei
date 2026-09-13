@@ -15,6 +15,12 @@ import { getBaziDetail, getChineseCalendar, getSolarTimes } from './bazi-mcp-src
 const args = process.argv.slice(2);
 const idx = (i) => args[i] ?? '';
 
+/** 日期归一化:1990-1-1 → 1990-01-01(引擎 B 内部要求 ISO 格式) */
+function normDate(s) {
+  const m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : s;
+}
+
 function compact(r) {
   const day = r['日柱'];
   return {
@@ -47,7 +53,7 @@ async function main() {
 
   if (isCal) {
     const date = args[args.indexOf('--calendar') + 1];
-    const cal = getChineseCalendar(date ? `${date}T12:00:00+08:00` : undefined);
+    const cal = getChineseCalendar(date ? `${normDate(date)}T12:00:00+08:00` : undefined);
     console.log(JSON.stringify(cal, null, 2));
     return;
   }
@@ -58,7 +64,7 @@ async function main() {
     return;
   }
 
-  const date = isLunar ? args[args.indexOf('--lunar') + 1] : args[0];
+  const date = normDate(isLunar ? args[args.indexOf('--lunar') + 1] : args[0]);
   const off = isLunar ? 1 : 0;
   const hour = parseInt(idx(off + 1), 10);
   const minute = parseInt(idx(off + 2), 10) || 0;
