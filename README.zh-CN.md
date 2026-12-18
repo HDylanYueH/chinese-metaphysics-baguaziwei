@@ -52,6 +52,10 @@ python3 scripts/week-audit.py --start 2026-09-21 --days 7 --solar "1990-1-1" --t
 
 # 交付终检:HTML 规范 + MD/HTML/底稿逐行回勾(exit 0 = 可交付)
 python3 scripts/verify-report.py --html report.html --md report.md --base week-audit-2026-09-21.md
+
+# 基准表与回勾匹配规则自检
+python3 scripts/chart-audit.py --selftest
+python3 scripts/verify-report.py --selftest
 ```
 
 Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键词),Skill 会调用本地脚本排盘,交叉核验后输出结构化分析报告。

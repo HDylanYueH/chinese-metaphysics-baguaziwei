@@ -23,6 +23,26 @@ GZ = r"[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]"
 DAY = r"[一二三四五六日]"
 
 
+def dpat_of(full, short):
+    """报告日期列可能照抄底稿的全日期,也可能写短日期,两种都接受"""
+    return rf"(?:{full}|{short})"
+
+
+def row_hit(m, h, full, short, wk, gz, ss):
+    """该四元组(日期/星期/干支/十神)是否同时出现在 MD 与 HTML"""
+    d = dpat_of(full, short)
+    return (bool(re.search(rf"\|\s*{d}\s*\|\s*{wk}\s*\|\s*{gz}\s*\|\s*{ss}\s*\|", m)),
+            bool(re.search(rf"<td>{d}</td><td>{wk}</td><td>{gz}</td><td>{ss}</td>", h)))
+
+
+def lunar_hit(m, h, full, short, val):
+    """该日所在行是否存在且含农历值 val"""
+    d = dpat_of(full, short)
+    hrow = re.search(rf"<td>{d}</td>.*?</tr>", h, re.S)
+    mdline = next((l for l in m.splitlines() if re.match(rf"^\|\s*{d}\s*\|", l)), "")
+    return bool(hrow and val in hrow.group(0)), val in mdline
+
+
 class TagBalance(HTMLParser):
     """标签配对检查(用于确认 HTML 解析无结构性错误)"""
     def __init__(self):
@@ -46,7 +66,35 @@ class TagBalance(HTMLParser):
             self.errors.append(f"stray </{tag}>")
 
 
+def selftest():
+    """回勾匹配自检(防回归):日期列全/短两种写法都命中,篡改干支或农历必须失配。
+    用法:python3 verify-report.py --selftest"""
+    F, S, WK, GZ, SS = "2026-09-21", "09-21", "一", "戊戌", "食神"
+
+    def md(d, gz=GZ, ln="八月十一"):
+        return f"| 日期 | 星期 | 干支 | 十神 | 农历 |\n|---|---|---|---|---|\n| {d} | {WK} | {gz} | {SS} | {ln} |\n"
+
+    def html(d, gz=GZ, ln="八月十一"):
+        return f"<table><tr><td>{d}</td><td>{WK}</td><td>{gz}</td><td>{SS}</td><td>{ln}</td></tr></table>"
+
+    cases = [
+        ("全日期命中", row_hit(md(F), html(F), F, S, WK, GZ, SS), (True, True)),
+        ("短日期命中", row_hit(md(S), html(S), F, S, WK, GZ, SS), (True, True)),
+        ("异格式日期不命中", row_hit(md("09/21"), html("09/21"), F, S, WK, GZ, SS), (False, False)),
+        ("干支篡改不命中", row_hit(md(F, gz="己戌"), html(F, gz="己戌"), F, S, WK, GZ, SS), (False, False)),
+        ("农历命中", lunar_hit(md(F), html(F), F, S, "八月十一"), (True, True)),
+        ("农历篡改不命中", lunar_hit(md(F, ln="腊月初一"), html(F, ln="腊月初一"), F, S, "八月十一"), (False, False)),
+    ]
+    for i, (name, got, want) in enumerate(cases, 1):
+        if got != want:
+            print(f"FAIL #{i} {name}: got {got}, want {want}"); return 1
+    print(f"selftest OK ({len(cases)} cases)")
+    return 0
+
+
 def main():
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     ap = argparse.ArgumentParser()
     ap.add_argument("--html", required=True)
     ap.add_argument("--md", required=True)
@@ -97,12 +145,9 @@ def main():
             chk("C10 底稿含逐行数据", len(rows) > 0, len(rows))
             miss = []
             for full, short, wk, gz, ss, _ln in rows:
-                # 报告日期列可能照抄底稿的全日期,也可能写短日期,两种都接受
-                dpat = rf"(?:{full}|{short})"
-                inmd = re.search(rf"\|\s*{dpat}\s*\|\s*{wk}\s*\|\s*{gz}\s*\|\s*{ss}\s*\|", m)
-                inhtml = re.search(rf"<td>{dpat}</td><td>{wk}</td><td>{gz}</td><td>{ss}</td>", h)
+                inmd, inhtml = row_hit(m, h, full, short, wk, gz, ss)
                 if not (inmd and inhtml):
-                    miss.append((short, gz, ss, bool(inmd), bool(inhtml)))
+                    miss.append((short, gz, ss, inmd, inhtml))
             chk(f"C11 逐行 底稿=MD=HTML({len(rows)} 行)", not miss, miss[:3])
             # C13 农历列回勾(硬要求):逐日农历必须与底稿一致,且落在该日所在行内
             # 底稿农历单元格形如「丙午年八月廿四」,去掉干支年前缀即为报告中的农历值
@@ -111,12 +156,9 @@ def main():
                 val = re.sub(r"^.*?年", "", ln_cell).strip()
                 if not val:
                     lmiss.append((short, "底稿农历无法解析", ln_cell)); continue
-                dpat = rf"(?:{full}|{short})"
-                hrow = re.search(rf"<td>{dpat}</td>.*?</tr>", h, re.S)
-                mdline = next((l for l in m.splitlines()
-                               if re.match(rf"^\|\s*{dpat}\s*\|", l)), "")
-                if not ((hrow and val in hrow.group(0)) and val in mdline):
-                    lmiss.append((short, val, bool(hrow and val in hrow.group(0)), val in mdline))
+                okh, okm = lunar_hit(m, h, full, short, val)
+                if not (okh and okm):
+                    lmiss.append((short, val, okh, okm))
             chk(f"C13 农历列回勾({len(rows)} 日)", not lmiss, lmiss[:3])
 
     print()

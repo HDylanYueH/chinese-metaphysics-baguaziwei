@@ -52,6 +52,10 @@ python3 scripts/week-audit.py --start 2026-09-21 --days 7 --solar "1990-1-1" --t
 
 # Delivery gate: HTML spec + MD/HTML/worksheet row-by-row cross-check (exit 0 = ready)
 python3 scripts/verify-report.py --html report.html --md report.md --base week-audit-2026-09-21.md
+
+# Self-tests for the reference tables and the row-matching rules
+python3 scripts/chart-audit.py --selftest
+python3 scripts/verify-report.py --selftest
 ```
 
 Agent usage: trigger the Skill in conversation (mention 八字/紫微/命理/排盘 etc.); the Skill runs the local scripts, cross-verifies the chart, then outputs a structured analysis report.
