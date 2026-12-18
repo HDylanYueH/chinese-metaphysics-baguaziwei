@@ -12,6 +12,8 @@
   - 八字四柱/十神/长生/纳音/藏干/大运 —— `scripts/bazi-chart.js`(Yiqi core 内核)
   - 紫微十二宫/主辅星/亮度/四化/大限 —— `scripts/ziwei-chart.js`(iztro 内核)与 `bazi-chart.js` 内置紫微部分(两套独立引擎,可交叉印证)
 - **计算底稿(`scripts/chart-audit.py`,客观计算层)**:地支关系全表、十神力量核对(官杀制化/比劫与财/印与食伤)、四化落宫、格局条件判定、逐年「机遇/阻力」双栏信号;内置 `--selftest` 校验基准表
+- **周报底稿(`scripts/week-audit.py`)**:7 天窗口的日粒度 Markdown 计算底稿——逐日干支、十神、黄历引擎核验的农历、节气、与命局/大运/流年的关系,以及「机遇/阻力」双栏信号;关系表复用 `chart-audit.py`,基准表只有一份
+- **交付终检(`scripts/verify-report.py`)**:按报告规范校验生成的 HTML(符号白名单、字号阶梯、标签配对、SVG 可访问性、无外链资源),并按「日期+星期+干支+十神」四元组逐行回勾 MD / HTML / 底稿三方一致;exit 0 才算可交付
 - **八字补层**:格局 / 旺衰评分 / 调候用神 / 五行统计 / 天干地支关系(合冲刑害)/ 整柱盖头截脚,由算法计算而非模型记忆推断
 - **紫微知识库**:41 个格局(必须/加分/破格三层结构 + 古籍出处)、十天干四化表、古籍原文精选(骨髓赋/紫微斗数全集/全书,Public Domain)、倪海夏天纪/人纪/地纪体系知识、合盘方法论
 - **计算真实性门槛**:`user-provided` / `tool-verified` / `unverified` 三态,排盘后要求与独立工具(问真/元亨利贞/文墨天机)交叉核验,禁止凭空伪造命盘
@@ -44,6 +46,12 @@ python3 scripts/chart-audit.py --solar "1990-1-1" --time 14:30 --gender 男 --fr
 
 # 基准表自检
 python3 scripts/chart-audit.py --selftest
+
+# 7 天周报底稿(输出 Markdown 到 stdout;--dayun 可选,不填自动从引擎取)
+python3 scripts/week-audit.py --start 2026-09-21 --days 7 --solar "1990-1-1" --time 14:30 --gender 男 --place "北京"
+
+# 交付终检:HTML 规范 + MD/HTML/底稿逐行回勾(exit 0 = 可交付)
+python3 scripts/verify-report.py --html report.html --md report.md --base week-audit-2026-09-21.md
 ```
 
 Agent 使用:在对话中触发 Skill(提及八字/紫微/命理/排盘等关键词),Skill 会调用本地脚本排盘,交叉核验后输出结构化分析报告。

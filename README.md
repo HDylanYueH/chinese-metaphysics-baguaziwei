@@ -12,6 +12,8 @@ This Skill solves what LLMs do poorly on their own: **chart calculation is done 
   - BaZi (Four Pillars) / Shi Shen / Chang Sheng / Na Yin / hidden stems / Da Yun — `scripts/bazi-chart.js` (Yiqi core)
   - Zi Wei Dou Shu 12 palaces / main & minor stars / brightness / Si Hua / Da Xian — `scripts/ziwei-chart.js` (iztro) plus the built-in Zi Wei module of `bazi-chart.js` (two independent engines, cross-verifiable)
 - **Calculation audit sheet** (`scripts/chart-audit.py`): exhaustive stem/branch relations, ten-god strength checks (officer/rob-wealth/output balance), Si Hua placement by palace, pattern-condition verdicts, per-year opportunity/risk dual-column signals; ships with a built-in `--selftest` for its reference tables
+- **Weekly audit sheet** (`scripts/week-audit.py`): day-granularity Markdown worksheet for 7-day windows — per-day ganzhi, ten-god, almanac-verified lunar date, jieqi, relations against the natal chart / current Da Yun / current year, and opportunity/risk dual-column signals; reuses `chart-audit.py`'s relation tables so there is only one source of truth
+- **Delivery gate** (`scripts/verify-report.py`): checks the generated HTML against the report spec (emoji whitelist, font-size ladder, tag balance, SVG accessibility, no external assets) and cross-checks the Markdown / HTML / worksheet row-by-row on the date + weekday + ganzhi + ten-god tuple; exit code 0 means the report is ready to deliver
 - **BaZi enrichment layer**: Ge Ju (pattern) / strength scoring / Tiao Hou (seasonal adjuster) / five-element stats / heavenly-stem & earthly-branch relations / pillar covers — computed by algorithm, not memory
 - **Zi Wei knowledge base**: 41 patterns (required/bonus/breaking conditions + classical sources), 10-stem Si Hua table, classical text excerpts (Gu Sui Fu / Zi Wei Dou Shu Quan Ji / Quan Shu, Public Domain), Ni Hai Xia Tian Ji / Ren Ji / Di Ji system knowledge, synastry methodology
 - **Calculation authenticity gate**: `user-provided` / `tool-verified` / `unverified` three states; cross-verification with independent tools (Wen Zhen / Yuan Heng Li Zhen / Wen Mo Tian Ji) required before interpretation; fabrication of charts is forbidden
@@ -44,6 +46,12 @@ python3 scripts/chart-audit.py --solar "1990-1-1" --time 14:30 --gender 男 --fr
 
 # Reference-table self-test
 python3 scripts/chart-audit.py --selftest
+
+# 7-day weekly worksheet (Markdown to stdout; --dayun optional, auto-detected if omitted)
+python3 scripts/week-audit.py --start 2026-09-21 --days 7 --solar "1990-1-1" --time 14:30 --gender 男 --place "Beijing"
+
+# Delivery gate: HTML spec + MD/HTML/worksheet row-by-row cross-check (exit 0 = ready)
+python3 scripts/verify-report.py --html report.html --md report.md --base week-audit-2026-09-21.md
 ```
 
 Agent usage: trigger the Skill in conversation (mention 八字/紫微/命理/排盘 etc.); the Skill runs the local scripts, cross-verifies the chart, then outputs a structured analysis report.

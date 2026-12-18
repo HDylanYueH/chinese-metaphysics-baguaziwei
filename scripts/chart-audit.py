@@ -49,6 +49,17 @@ SANXING = [("寅", "巳", "申"), ("丑", "戌", "未")]  # 三刑组
 ZIXING = "辰午酉亥"                                  # 自刑
 LIUHE_XING = ("子", "卯")                            # 无礼之刑
 
+# 天干五合 / 天干相冲
+GAN_HE = _pairs("甲己·乙庚·丙辛·丁壬·戊癸")
+GAN_CHONG = _pairs("甲庚·乙辛·丙壬·丁癸")
+
+def grel(g1: str, g2: str) -> str:
+    """两个天干的关系:五合 / 相冲 / 伏吟"""
+    if g1 == g2: return "伏吟"
+    if (g1, g2) in GAN_HE: return "天干合"
+    if (g1, g2) in GAN_CHONG: return "天干冲"
+    return "无"
+
 # 十天干四化(references/四化规则.md 原文照录)
 SIHUA = {
     "甲": ("廉贞", "破军", "武曲", "太阳"), "乙": ("天机", "天梁", "紫微", "太阴"),
@@ -116,7 +127,7 @@ def parse_ziwei_table(zw_raw: str):
         m = re.match(r"\|\s*([\u4e00-\u9fa5()]+?)\s*\|\s*([甲乙丙丁戊己庚辛壬癸])([子丑寅卯辰巳午未申酉戌亥])\s*\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|", line)
         if not m or m.group(1) in ("宫位",):
             continue
-        gong = m.group(1).strip()
+        gong = m.group(1).strip().replace("(身)", "")  # 宫名归一化:iztro 文本表带 "(身)" 后缀,不剥掉会导致 focus 匹配失败
         out[gong] = {"gan": m.group(2), "zhi": m.group(3),
                      "stars": m.group(4).strip(), "aux": m.group(5).strip(), "daxian": m.group(6).strip()}
         order.append(gong)
@@ -254,21 +265,45 @@ def dayun_liunian(a, pillars, me, y_from, y_to):
         cg, cz = cur["ganZhi"]["gan"], cur["ganZhi"]["zhi"]
         L.append(f"- 报告期起始年 {y_from} 所在大运:**{cg}{cz}**({cur['startYear']}-{cur['endYear']},{cur['startAge']} 岁起)")
         L.append("")
-    L.append("| 年份 | 干支 | 太岁十神 | ×年柱 | ×月柱 | ×日柱 | ×时柱 | ×大运 | 伏吟标记 |")
-    L.append("|---|---|---|---|---|---|---|---|---|")
+    L.append("| 年份 | 干支 | 太岁十神 | ×年柱 | ×月柱 | ×日柱 | ×时柱 | ×大运 | 天干关系(流年干×原局/大运) | 伏吟标记 |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|")
     for y in range(y_from, y_to + 1):
         gz = ganzhi_of(y)
         g, z = gz[0], gz[1]
         cells = []
         for pos, (_, pz) in pillars.items():
             cells.append(rel(z, pz))
-        dyz = cur["ganZhi"]["zhi"] if cur else ""
-        cells.append(rel(z, dyz) if dyz else "—")
+        # 自审查修正:×大运按逐年所在大运取(原实现全程复用报告期起始年大运,导致换运后漏算)
+        dy = None
+        for d in dayun:
+            if d["startYear"] <= y <= d["endYear"]:
+                dy = d; break
+        dy_cell = "—"
+        if dy:
+            dyz = dy["ganZhi"]["zhi"]
+            dy_cell = rel(z, dyz)
+            if y == dy["startYear"]:
+                i = dayun.index(dy)
+                if i > 0:
+                    prev = dayun[i - 1]["ganZhi"]
+                    dy_cell += f"(换运年,交运前为{prev['gan']}{prev['zhi']}运:{rel(z, prev['zhi'])})"
+        cells.append(dy_cell)
+        # 天干关系:流年干 × 四柱干 / 当年大运干
+        grels = []
+        for pos, (pg, _) in pillars.items():
+            gr = grel(g, pg)
+            if gr != "无" and not (pos == "日" and gr == "伏吟"):
+                grels.append(f"×{pos}柱{gr}" + ("(官/岁星来合我)" if pos == "日" and gr == "天干合" else ""))
+        if dy:
+            gr = grel(g, dy["ganZhi"]["gan"])
+            if gr != "无": grels.append(f"×大运干{gr}")
         fuyin = []
         for pos, (_, pz) in pillars.items():
             if z == pz: fuyin.append(f"{pos}柱")
-        if dyz and z == dyz: fuyin.append("大运")
-        L.append(f"| {y} | {gz} | {shishen(me, g)} | " + " | ".join(cells) + f" | {'+'.join(fuyin) if fuyin else '—'} |")
+        if dy and z == dy["ganZhi"]["zhi"]: fuyin.append("大运")
+        L.append(f"| {y} | {gz} | {shishen(me, g)} | " + " | ".join(cells) +
+                 " | " + ("; ".join(grels) if grels else "—") +
+                 f" | {'+'.join(fuyin) if fuyin else '—'} |")
     L.append("")
     return L, cur
 
@@ -276,18 +311,20 @@ def dayun_liunian(a, pillars, me, y_from, y_to):
 def year_signals(a, pillars, me, ztab, y_from, y_to, cur, grouped):
     """逐年「机遇信号 / 阻力信号」双栏(纪律 4 脚本落地)。数据源:iztro 文本表(完整辅星)。
     信号规则(全部可复核):
-      机遇:流年化禄/权/科落命宫·官禄·财帛 | 太岁五行属喜用(水木) | 与命局六合/半合 | 流年命宫三方见禄存魁钺辅弼昌曲
-      阻力:流年化忌落命宫·官禄·财帛·大限宫 | 与命局冲/刑/破/害 | 伏吟 | 流年命宫孤君 | 太岁五行属忌(土金) | 官杀年且官杀无制
+      机遇:流年化禄/权/科落命宫·官禄·财帛 | 太岁五行属喜用(水木) | 与命局六合/半合喜局 | 流年命宫三方见禄存魁钺辅弼昌曲 | 流年干与原局干/大运干相合
+      阻力:流年化忌落各宫(全量记录,大限宫加注) | 与命局冲/刑/破/害 | 半合忌神局 | 伏吟 | 流年命宫孤君 | 太岁五行属忌(土金) | 官杀年且官杀无制 | 流年干与原局干/大运干相冲或伏吟
+    自审查修正(20260914):三方星曜改列实见星名;化忌不再只限命宫/官禄/财帛三宫;
+    大限宫改取紫微盘 daXian.isCurrent(原用八字大运地支映射,方向未核);半合按五行喜忌分列;
+    ×大运逐年取所在大运;新增流年干×原局干/大运干的合冲伏吟信号。
     """
     L = []
     L.append("## 三之二、逐年「机遇信号 / 阻力信号」双栏(脚本生成,纪律 4)")
     L.append("")
     # 从 iztro 文本表建立 星→宫 与 地支→星表(完整辅星)
-    pos, zhi2stars, zhi2gongname = {}, {}, {}
+    pos, zhi2stars = {}, {}
     for gong, g in ztab.items():
         names = re.findall(r"[\u4e00-\u9fa5]{2}", g["stars"]) + re.findall(r"[\u4e00-\u9fa5]{2}", g["aux"])
         zhi2stars[g["zhi"]] = set(names)
-        zhi2gongname[g["zhi"]] = gong
         for s in names:
             pos.setdefault(s, gong)
     sanhe = {"子": ["辰", "申"], "丑": ["巳", "酉"], "寅": ["午", "戌"], "卯": ["未", "亥"],
@@ -298,7 +335,13 @@ def year_signals(a, pillars, me, ztab, y_from, y_to, cur, grouped):
     xiyong = {"水", "木"}          # 身强喜泄喜财 + 调候壬甲(引擎补层:调候用神壬甲)
     jishen = {"土", "金"}          # 印与比劫为忌
     guansha_no_control = grouped.get("食伤", 0) < grouped.get("官杀", 0) * 0.5
-    cur_gong_name = zhi2gongname.get(cur["ganZhi"]["zhi"], "") if cur else ""
+    # 大限宫:取紫微盘当前大限所在宫(宫名),不再用八字大运地支映射
+    daxian_gong = ""
+    for g in a["ziwei"]["gongs"]:
+        if g.get("daXian", {}).get("isCurrent"):
+            daxian_gong = g["gong"].replace("(身)", "")
+            break
+    dayun = a["bazi"]["dayun"]
     focus = {"命宫", "官禄", "财帛"}
     L.append("| 年份 | 干支 | 机遇信号 | 阻力信号 |")
     L.append("|---|---|---|---|")
@@ -306,41 +349,75 @@ def year_signals(a, pillars, me, ztab, y_from, y_to, cur, grouped):
         gz = ganzhi_of(y); g, z = gz[0], gz[1]
         hua = SIHUA[g]
         luck, risk = [], []
-        # 四化落宫
+        # 四化落宫:禄权科入三方主宫入机遇;化忌全量入阻力,落大限宫加注
         for h, star in zip(["禄", "权", "科", "忌"], hua):
             gong = pos.get(star)
             if not gong: continue
             if h in ("禄", "权", "科") and gong in focus:
                 luck.append(f"{star}化{h}入{gong}")
+            elif h in ("禄", "权", "科") and daxian_gong and gong == daxian_gong:
+                luck.append(f"{star}化{h}入{gong}(大限宫)")
             if h == "忌":
-                if gong in focus: risk.append(f"{star}化忌入{gong}")
-                if cur_gong_name and gong == cur_gong_name: risk.append(f"{star}化忌入大限宫({gong})")
+                tag = f"{star}化忌入{gong}"
+                if daxian_gong and gong == daxian_gong:
+                    tag += "(大限宫)"
+                risk.append(tag)
         # 五行喜忌
         if ZHI_WX[z] in xiyong: luck.append(f"太岁{z}({ZHI_WX[z]})属喜用")
         if ZHI_WX[z] in jishen: risk.append(f"太岁{z}({ZHI_WX[z]})属忌神")
-        # 地支关系
-        for pname, (_, pz) in pillars.items():
-            r = rel(z, pz)
-            if "六合" in r or "半合" in r: luck.append(f"与{pname}柱{r}")
+        # 当年所在大运
+        dy = None
+        for d in dayun:
+            if d["startYear"] <= y <= d["endYear"]:
+                dy = d; break
+        # 地支关系(半合按五行喜忌分列)
+        def add_rel(prefix, r):
+            if "六合" in r:
+                luck.append(prefix + "六合")
+            elif "半合" in r:
+                wx = r.split("半合", 1)[1][0]
+                if wx in xiyong: luck.append(prefix + r)
+                else: risk.append(prefix + r + "(助忌)")
             if any(x in r for x in ("六冲", "六破", "六害", "三刑", "自刑", "相刑", "伏吟")):
-                risk.append(f"与{pname}柱{r}")
-        if cur and z == cur["ganZhi"]["zhi"]:
-            risk.append("与大运伏吟")
-        # 流年命宫结构
+                risk.append(prefix + r)
+        for pname, (_, pz) in pillars.items():
+            add_rel(f"与{pname}柱", rel(z, pz))
+        if dy:
+            dyz = dy["ganZhi"]["zhi"]
+            add_rel("与大运", rel(z, dyz))
+            if y == dy["startYear"]:
+                risk.append("换运交接年")
+        # 天干关系(流年干 × 四柱干 / 当年大运干)
+        for pname, (pg, _) in pillars.items():
+            gr = grel(g, pg)
+            if gr == "天干合":
+                luck.append(f"流年干{g}合{pname}干{pg}" + ("(岁星来合我)" if pname == "日" else ""))
+            elif gr == "天干冲":
+                risk.append(f"流年干{g}冲{pname}干{pg}")
+            elif gr == "伏吟" and pname != "日":
+                risk.append(f"流年干{g}与{pname}干伏吟")
+        if dy:
+            gr = grel(g, dy["ganZhi"]["gan"])
+            if gr == "天干合": luck.append(f"流年干{g}合大运干{dy['ganZhi']['gan']}")
+            elif gr == "天干冲": risk.append(f"流年干{g}冲大运干{dy['ganZhi']['gan']}")
+            elif gr == "伏吟": risk.append(f"流年干{g}与大运干伏吟")
+        # 流年命宫结构(三方列实见星名)
         trio = [z] + sanhe[z] + [opp[z]]
         stars = set()
         for tz in trio:
             stars |= zhi2stars.get(tz, set())
         if "紫微" in zhi2stars.get(z, set()) and not ({"左辅", "右弼"} & stars):
             risk.append("流年命宫在野孤君(紫微无左右)")
-        if {"禄存", "天魁", "天钺", "左辅", "右弼"} & stars:
-            luck.append("流年命宫三方见禄存/魁钺/辅弼")
-        if {"文昌", "文曲"} & stars:
-            luck.append("流年命宫三方见昌曲(文书名望)")
+        hit = [s for s in ("禄存", "天魁", "天钺", "左辅", "右弼") if s in stars]
+        if hit:
+            luck.append("流年命宫三方见" + "、".join(hit))
+        hit_cq = [s for s in ("文昌", "文曲") if s in stars]
+        if hit_cq:
+            luck.append("流年命宫三方见" + "、".join(hit_cq) + "(文书名望)")
         # 官杀年无制
         ss = shishen(me, g)
         if ss in ("正官", "七杀") and guansha_no_control:
-            risk.append(f"太岁{ss}之年至,官杀无制→被审视/受约束(不主升迁兑现)")
+            risk.append(f"太岁{ss}之年至,官杀无制→被审视/受约束(口径注:身强喜官杀的另一派读法相反)")
         L.append(f"| {y} | {gz} | " + ("; ".join(luck) if luck else "—") + " | " + ("; ".join(risk) if risk else "—") + " |")
     L.append("")
     return L
@@ -545,6 +622,8 @@ def selftest():
         (rel("酉", "卯"), "六冲"), (rel("子", "丑"), "六合"),
         (rel("卯", "午"), "六破"), (rel("子", "未"), "六害"),
         (rel("寅", "巳"), "六害+三刑"), (rel("午", "午"), "自刑+伏吟"),
+        (rel("卯", "辰"), "六害"), (rel("辰", "辰"), "自刑+伏吟"),
+        (grel("丙", "辛"), "天干合"), (grel("辛", "乙"), "天干冲"), (grel("丁", "丁"), "伏吟"),
         (ganzhi_of(1984), "甲子"), (ganzhi_of(2026), "丙午"), (ganzhi_of(2044), "甲子"),
     ]
     for i, (got, want) in enumerate(cases, 1):
